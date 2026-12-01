@@ -14,12 +14,14 @@ function dateKey(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-type Log = { date: string; went: boolean };
+type Log = { date: string; normal: boolean; abs: boolean };
+type DayState = { normal: boolean; abs: boolean };
 
 export default function CalendarPage() {
   const [cursor, setCursor] = useState<Date | null>(null);
-  const [loggedDates, setLoggedDates] = useState<Set<string>>(new Set());
+  const [days, setDays] = useState<Map<string, DayState>>(new Map());
   const [loading, setLoading] = useState(false);
+  const [absMode, setAbsMode] = useState(false);
 
   useEffect(() => {
     setCursor(new Date());
@@ -29,7 +31,11 @@ export default function CalendarPage() {
     setLoading(true);
     const res = await fetch(`/api/logs?month=${monthKey(d)}`);
     const logs: Log[] = await res.json();
-    setLoggedDates(new Set(logs.map((l) => l.date.slice(0, 10))));
+    const map = new Map<string, DayState>();
+    for (const l of logs) {
+      map.set(l.date.slice(0, 10), { normal: l.normal, abs: l.abs });
+    }
+    setDays(map);
     setLoading(false);
   }, []);
 
@@ -41,19 +47,21 @@ export default function CalendarPage() {
     if (!cursor) return;
     const d = new Date(cursor.getFullYear(), cursor.getMonth(), day);
     const key = dateKey(d);
-    const went = !loggedDates.has(key);
+    const type = absMode ? "abs" : "normal";
 
-    setLoggedDates((prev) => {
-      const next = new Set(prev);
-      if (went) next.add(key);
-      else next.delete(key);
+    setDays((prev) => {
+      const next = new Map(prev);
+      const current = next.get(key) ?? { normal: false, abs: false };
+      const updated = { ...current, [type]: !current[type] };
+      if (!updated.normal && !updated.abs) next.delete(key);
+      else next.set(key, updated);
       return next;
     });
 
     await fetch("/api/logs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: key }),
+      body: JSON.stringify({ date: key, type }),
     });
   }
 
@@ -74,9 +82,10 @@ export default function CalendarPage() {
   ];
 
   const todayKey = dateKey(new Date());
-  const monthDaysWent = Array.from({ length: daysInMonth }, (_, i) =>
-    loggedDates.has(dateKey(new Date(year, month, i + 1)))
-  ).filter(Boolean).length;
+  const monthDaysWent = Array.from({ length: daysInMonth }, (_, i) => {
+    const s = days.get(dateKey(new Date(year, month, i + 1)));
+    return s && (s.normal || s.abs);
+  }).filter(Boolean).length;
 
   return (
     <div>
@@ -96,6 +105,31 @@ export default function CalendarPage() {
         </button>
       </div>
 
+      <div className="mb-4 flex items-center justify-center gap-3">
+        <span
+          className={`text-sm font-medium ${!absMode ? "text-green-600" : "text-neutral-400"}`}
+        >
+          Normal
+        </span>
+        <button
+          role="switch"
+          aria-checked={absMode}
+          onClick={() => setAbsMode((v) => !v)}
+          className={`relative h-6 w-11 rounded-full transition-colors ${
+            absMode ? "bg-blue-500" : "bg-green-500"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              absMode ? "translate-x-5" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+        <span className={`text-sm font-medium ${absMode ? "text-blue-600" : "text-neutral-400"}`}>
+          Abs
+        </span>
+      </div>
+
       <p className="mb-3 text-sm text-neutral-500">
         {loading ? "Loading…" : `${monthDaysWent} gym day${monthDaysWent === 1 ? "" : "s"} this month`}
       </p>
@@ -112,17 +146,31 @@ export default function CalendarPage() {
         {cells.map((day, i) => {
           if (day == null) return <div key={i} />;
           const key = dateKey(new Date(year, month, day));
-          const went = loggedDates.has(key);
+          const state = days.get(key);
           const isToday = key === todayKey;
+
+          let style: React.CSSProperties = {};
+          let textClass = "";
+          if (state?.normal && state?.abs) {
+            style = { background: "linear-gradient(to right, #22c55e 50%, #3b82f6 50%)" };
+            textClass = "text-white";
+          } else if (state?.normal) {
+            style = { background: "#22c55e" };
+            textClass = "text-white";
+          } else if (state?.abs) {
+            style = { background: "#3b82f6" };
+            textClass = "text-white";
+          }
+
           return (
             <button
               key={i}
               onClick={() => toggle(day)}
+              style={style}
               className={[
                 "aspect-square rounded-lg border text-sm transition-colors",
-                went
-                  ? "bg-green-500 text-white border-green-500"
-                  : "bg-white hover:bg-neutral-100",
+                !state ? "bg-white hover:bg-neutral-100" : "border-transparent",
+                textClass,
                 isToday ? "ring-2 ring-offset-1 ring-blue-400" : "",
               ].join(" ")}
             >

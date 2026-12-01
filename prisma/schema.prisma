@@ -9,19 +9,24 @@ datasource db {
 }
 
 model WorkoutLog {
-  id    String   @id @default(cuid())
-  date  DateTime @unique @db.Date
-  went  Boolean  @default(true)
+  id     String   @id @default(cuid())
+  date   DateTime @unique @db.Date
+  normal Boolean  @default(true) @map("went")
+  abs    Boolean  @default(false)
 
   @@map("workout_logs")
 }
 
 model Exercise {
   id        String          @id @default(cuid())
-  name      String          @unique
+  name      String
+  day       String?
+  order     Int             @default(0)
+  target    String?
   createdAt DateTime        @default(now())
   entries   ExerciseEntry[]
 
+  @@unique([day, name])
   @@map("exercises")
 }
 
