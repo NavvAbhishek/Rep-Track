@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model WorkoutLog {
+  id    String   @id @default(cuid())
+  date  DateTime @unique @db.Date
+  went  Boolean  @default(true)
+
+  @@map("workout_logs")
+}
+
+model Exercise {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  createdAt DateTime        @default(now())
+  entries   ExerciseEntry[]
+
+  @@map("exercises")
+}
+
+model ExerciseEntry {
+  id         String   @id @default(cuid())
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  date       DateTime @default(now())
+  weight     Float
+  reps       Int
+  sets       Int      @default(1)
+  notes      String?
+
+  @@index([exerciseId, date])
+  @@map("exercise_entries")
+}

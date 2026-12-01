@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Gym Progress
 
-## Getting Started
+Track your gym days on a calendar and log weight/reps per exercise.
 
-First, run the development server:
+### Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- Prisma + PostgreSQL
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Local setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create a Postgres database (e.g. a free [Neon](https://neon.tech) or [Vercel Postgres](https://vercel.com/storage/postgres) project).
+2. Copy `.env.example` to `.env` and fill in `DATABASE_URL` (and `DATABASE_URL_UNPOOLED` if your provider gives a separate direct connection string).
+3. Install dependencies and push the schema:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   npx prisma db push
+   npm run dev
+   ```
 
-## Learn More
+4. Open http://localhost:3000.
 
-To learn more about Next.js, take a look at the following resources:
+### Deploying to Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Push this repo to GitHub.
+2. Import the repo in Vercel.
+3. Add a Postgres database via Vercel's Storage tab (or connect an external one like Neon) — this sets `DATABASE_URL` / `DATABASE_URL_UNPOOLED` automatically.
+4. Add a build step to run `prisma generate` (Vercel does this automatically when `@prisma/client` is a dependency) and run `npx prisma db push` once against the production database to create the tables.
+5. Deploy.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Data model
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `WorkoutLog` — one row per day you went to the gym (powers the calendar view).
+- `Exercise` — a named exercise (e.g. "Bench Press").
+- `ExerciseEntry` — a logged set: weight, reps, sets, date, for a given exercise.
