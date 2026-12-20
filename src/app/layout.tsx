@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { DM_Sans } from "next/font/google";
+import BottomNav from "@/components/BottomNav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
 });
 
@@ -18,25 +13,20 @@ export const metadata: Metadata = {
   description: "Track gym days and exercise progress",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900">
-        <header className="border-b bg-white">
-          <nav className="mx-auto flex max-w-3xl items-center gap-6 px-4 py-3">
-            <span className="font-semibold">Gym Progress</span>
-            <Link href="/" className="text-sm text-neutral-600 hover:text-neutral-900">
-              Calendar
-            </Link>
-            <Link href="/workouts" className="text-sm text-neutral-600 hover:text-neutral-900">
-              Workouts
-            </Link>
-          </nav>
-        </header>
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+    <html lang="en" className={`${dmSans.variable} h-full antialiased`}>
+      <body className="min-h-full">
+        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-canvas md:border-x md:border-gray-300">
+          <main className="flex-1 px-4 pb-28 pt-6">{children}</main>
+          <BottomNav />
+        </div>
       </body>
     </html>
   );

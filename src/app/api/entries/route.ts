@@ -3,11 +3,11 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { exerciseId, weight, reps, sets, notes, date } = body ?? {};
+  const { exerciseId, weight, date } = body ?? {};
 
-  if (!exerciseId || weight == null || reps == null) {
+  if (!exerciseId || weight == null || weight === "" || Number.isNaN(Number(weight))) {
     return NextResponse.json(
-      { error: "exerciseId, weight and reps are required" },
+      { error: "exerciseId and a numeric weight are required" },
       { status: 400 }
     );
   }
@@ -16,9 +16,6 @@ export async function POST(req: NextRequest) {
     data: {
       exerciseId,
       weight: Number(weight),
-      reps: Number(reps),
-      sets: sets != null ? Number(sets) : 1,
-      notes: notes || null,
       date: date ? new Date(date) : undefined,
     },
   });

@@ -36,8 +36,8 @@ model ExerciseEntry {
   exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
   date       DateTime @default(now())
   weight     Float
-  reps       Int
-  sets       Int      @default(1)
+  reps       Int?
+  sets       Int?
   notes      String?
 
   @@index([exerciseId, date])
